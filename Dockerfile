@@ -91,6 +91,26 @@ RUN git clone --depth 1 --branch lab-patches \
  && cp -a node_modules/. /opt/otel-action-node_modules/ \
  && rm -rf /tmp/otelfork
 
+# Complete the deb's vendored python site-packages: upstream Thoth v5.63.0
+# ships agent.instrumentation.python/<ver>/site-packages trees whose OTLP
+# trace exporter fails at import — ModuleNotFoundError: No module named
+# 'google.protobuf'. Seen in CI as 'Failed to auto initialize OpenTelemetry'
+# (error swallowed, job passes) which silently kills python
+# auto-instrumentation spans (dagger runs, module SDK calls).
+# The baked tree is CORRUPT, not merely incomplete: protobuf-7.36.2.dist-info
+# exists but google/protobuf module files are absent (upstream pip run
+# 'pretended already installed'). pip --target silently SKIPS a wheel whose
+# top-level dir already exists (google/ holds googleapis files) — so wipe the
+# corrupt remnants and reinstall both packages fresh (pure-python wheels).
+RUN set -e; \
+    for d in /usr/share/opentelemetry_shell/agent.instrumentation.python/*/site-packages; do \
+      [ -d "$d/opentelemetry" ] || continue; \
+      rm -rf "$d/google" "$d/googleapis_common_protos-"*.dist-info "$d/protobuf-"*.dist-info; \
+      python3 -m pip install --no-deps --no-warn-script-location \
+        --target "$d" "protobuf<7" googleapis-common-protos; \
+    done
+
+
 # Back to the runner user (ARC expects the runner to run as 'runner').
 USER runner
 
