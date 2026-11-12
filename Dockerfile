@@ -35,12 +35,14 @@ RUN apt-get update && \
 # Install pyyaml etc. (do NOT upgrade pip — it's Debian-managed, no RECORD file).
 RUN python3 -m pip install --break-system-packages --no-warn-script-location setuptools wheel pyyaml
 
-# Pin the Dagger CLI to match the always-on Dagger Engine (v0.21.9) so jobs
-# reuse the shared engine's cache instead of auto-provisioning a per-job
-# engine (which would be cold every run). Install to /usr/local/bin so it's on
-# the 'runner' user's PATH (the default installer uses BIN_DIR=./bin which is
-# CWD-relative and not visible to ARC's runner user).
-RUN curl -fsSL https://dl.dagger.io/dagger/install.sh | DAGGER_VERSION=0.21.9 BIN_DIR=/usr/local/bin sh
+# Pin the Dagger CLI to match the engine the runners connect to. Default stays
+# 0.21.9 (the :full image / 0.21.9 engine fleet); the beta lane builds the SAME
+# Dockerfile with --build-arg DAGGER_VERSION=1.0.0-beta.25 and tags it :beta.
+# Install to /usr/local/bin so it's on the 'runner' user's PATH (the default
+# installer uses BIN_DIR=./bin which is CWD-relative).
+ARG DAGGER_VERSION=0.21.9
+RUN curl -fsSL https://dl.dagger.io/dagger/install.sh | DAGGER_VERSION=${DAGGER_VERSION} BIN_DIR=/usr/local/bin sh \
+ && dagger version
 
 # otel-cli: emit OTel traces from workflow steps to our in-cluster collector.
 # Outbound-only (self-hosted runner -> collector over the LAN/cluster); no
