@@ -35,12 +35,12 @@ RUN apt-get update && \
 # Install pyyaml etc. (do NOT upgrade pip — it's Debian-managed, no RECORD file).
 RUN python3 -m pip install --break-system-packages --no-warn-script-location setuptools wheel pyyaml
 
-# Pin the Dagger CLI to match the engine the runners connect to. Default stays
-# 0.21.9 (the :full image / 0.21.9 engine fleet); the beta lane builds the SAME
-# Dockerfile with --build-arg DAGGER_VERSION=1.0.0-beta.25 and tags it :beta.
+# Pin the Dagger CLI to match the engine the runners connect to. The whole
+# fleet runs 1.0.0-beta.25 (engine chart 1.0.0-beta.25, modules pinned @v2.0.0),
+# so :full and :beta build the same CLI version now.
 # Install to /usr/local/bin so it's on the 'runner' user's PATH (the default
 # installer uses BIN_DIR=./bin which is CWD-relative).
-ARG DAGGER_VERSION=0.21.9
+ARG DAGGER_VERSION=1.0.0-beta.25
 RUN curl -fsSL https://dl.dagger.io/dagger/install.sh | DAGGER_VERSION=${DAGGER_VERSION} BIN_DIR=/usr/local/bin sh \
  && dagger version
 
